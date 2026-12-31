@@ -75,7 +75,9 @@
 
   .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .apps button { flex-direction: column; gap: 7px; min-height: 88px; border-radius: 20px; font-size: 16px; }
-  .apps img, .apps svg { width: 40px; height: 40px; border-radius: 10px; stroke: none; }
+  .apps img, .apps svg, .apps .letter { width: 40px; height: 40px; border-radius: 10px; stroke: none; }
+  .apps .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .letter { display: grid; place-items: center; flex: none; background: #3a4560; font-size: 20px; }
 
   /* Small iPhones */
   @media (max-height: 660px) {
@@ -99,10 +101,20 @@
   pre { margin: 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
   dialog { width: min(88vw, 400px); padding: 24px; border: 0; border-radius: 22px; background: #1a2130; color: var(--text); }
+  dialog, #remote, header { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #pickTitle { outline: 0; }
   dialog::backdrop { background: rgba(0, 0, 0, .65); }
   dialog h2 { margin: 0 0 8px; font-size: 25px; }
   dialog p { margin: 0 0 20px; }
   dialog button { width: 100%; min-height: 62px; margin-top: 10px; }
+  #picker[open] { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; }
+  #picker > * { flex: none; }
+  #picker #list { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #list button { justify-content: flex-start; gap: 14px; padding: 8px 14px; font-size: 18px; text-align: start; }
+  #list button:first-child { margin-top: 0; }
+  #list button:focus-visible { outline-offset: -3px; }
+  #list img, #list svg, #list .letter { width: 38px; height: 38px; border-radius: 9px; flex: none; stroke: none; }
+  #list [aria-current] { box-shadow: inset 0 0 0 2px var(--gold); }
 </style>
 </head>
 <body>
@@ -150,7 +162,7 @@
   <div class="apps">
     <button type="button" data-app="com.mh.glplayer"><img src="glwiz.png" alt="">GLWiz</button>
     <button type="button" data-app="com.vidistan.app"><img src="vidistan.png" alt="">Vidistan</button>
-    <button type="button" data-app="com.mh.tvtube"><svg viewBox="0 0 40 40" stroke="none"><rect x="2" y="7" width="36" height="26" rx="8" fill="#f03"/><path d="M16.500 14v12l10-6z" fill="#fff"/></svg>YouTube</button>
+    <button type="button" data-app="com.mh.tvtube youtube.leanback.v4"><svg viewBox="0 0 40 40" stroke="none"><rect x="2" y="7" width="36" height="26" rx="8" fill="#f03"/><path d="M16.500 14v12l10-6z" fill="#fff"/></svg>YouTube</button>
   </div>
 </main>
 
@@ -180,6 +192,14 @@
   </form>
 </dialog>
 
+<dialog id="picker" aria-labelledby="pickTitle">
+  <h2 id="pickTitle" tabindex="-1" autofocus>Choose an app</h2>
+  <p id="pickText" role="status"></p>
+  <div id="list"></div>
+  <button type="button" id="pickReset">Use the usual app</button>
+  <button type="button" id="pickClose">Cancel</button>
+</dialog>
+
 <script>
 // Pairing request accepted by webOS TVs, from hobbyquaker/lgtv2 (MIT).
 const PAIRING = {"forcePairing":false,"pairingType":"PROMPT","manifest":{"manifestVersion":1,"appVersion":"1.1","signed":{"created":"20140509","appId":"com.lge.test","vendorId":"com.lge","localizedAppNames":{"":"LG Remote App","ko-KR":"\ub9ac\ubaa8\ucee8 \uc571","zxx-XX":"\u041b\u0413 R\u044d\u043cot\u044d A\u041f\u041f"},"localizedVendorNames":{"":"LG Electronics"},"permissions":["TEST_SECURE","CONTROL_INPUT_TEXT","CONTROL_MOUSE_AND_KEYBOARD","READ_INSTALLED_APPS","READ_LGE_SDX","READ_NOTIFICATIONS","SEARCH","WRITE_SETTINGS","WRITE_NOTIFICATION_ALERT","CONTROL_POWER","READ_CURRENT_CHANNEL","READ_RUNNING_APPS","READ_UPDATE_INFO","UPDATE_FROM_REMOTE_APP","READ_LGE_TV_INPUT_EVENTS","READ_TV_CURRENT_TIME"],"serial":"2f930e2d2cfe083771f68e4fe7bb07"},"permissions":["LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE","TEST_OPEN","TEST_PROTECTED","CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK","CONTROL_INPUT_MEDIA_RECORDING","CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_POWER","READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST","READ_NETWORK_STATE","READ_RUNNING_APPS","READ_TV_CHANNEL_LIST","WRITE_NOTIFICATION_TOAST","READ_POWER_STATE","READ_COUNTRY_INFO","READ_SETTINGS","CONTROL_TV_SCREEN","CONTROL_TV_STANBY","CONTROL_FAVORITE_GROUP","CONTROL_USER_INFO","CHECK_BLUETOOTH_DEVICE","CONTROL_BLUETOOTH","CONTROL_TIMER_INFO","STB_INTERNAL_CONNECTION","CONTROL_RECORDING","READ_RECORDING_STATE","WRITE_RECORDING_LIST","READ_RECORDING_LIST","READ_RECORDING_SCHEDULE","WRITE_RECORDING_SCHEDULE","READ_STORAGE_DEVICE_LIST","READ_TV_PROGRAM_INFO","CONTROL_BOX_CHANNEL","READ_TV_ACR_AUTH_TOKEN","READ_TV_CONTENT_STATE","READ_TV_CURRENT_TIME","ADD_LAUNCHER_CHANNEL","SET_CHANNEL_SKIP","RELEASE_CHANNEL_SKIP","CONTROL_CHANNEL_BLOCK","DELETE_SELECT_CHANNEL","CONTROL_CHANNEL_GROUP","SCAN_TV_CHANNELS","CONTROL_TV_POWER","CONTROL_WOL"],"signatures":[{"signatureVersion":1,"signature":"eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbmctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRyaMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQojoa7NQnAtw=="}]}};
@@ -189,7 +209,7 @@ const COMMON = ['192.168.1', '192.168.0', '192.168.2', '192.168.178', '10.0.0', 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-/* ---------- Saved TV: { ip, uuid, key, link } ---------- */
+/* ---------- Saved TV: { ip, uuid, key, link, apps } ---------- */
 let tv = {};
 try { tv = JSON.parse(localStorage.getItem('tv-remote')) || {}; } catch {}
 function save(changes) {
@@ -371,6 +391,7 @@ const events = new Map();   // subscriptions: id -> function called for every up
 function disconnect() {
   ready = false;
   events.clear();
+  if ($('picker').open) $('picker').close();
   appId = '';
   tvKeyboard = false;
   updateType();
@@ -463,7 +484,9 @@ async function open(target, isCurrent) {
     const answer = await request('register', '', { ...PAIRING, ...(key && { 'client-key': key }) });
     if (!isCurrent()) return;
     paired = true;
+    if (tv.uuid && tv.uuid !== target.uuid) save({ apps: {} });   // another TV has other apps
     save({ ip: target.ip, uuid: target.uuid, key: answer['client-key'] });
+    paintApps();
     fromLink = false;
 
     const { socketPath } = await request('request', 'ssap://com.webos.service.networkinput/getPointerInputSocket');
@@ -496,14 +519,18 @@ async function open(target, isCurrent) {
 function act(data) {
   if (!ready) { waiting = { data, at: Date.now() }; return; }
   if (data.key) return pointer.send('type:button\nname:' + data.key + '\n\n');
-  const reply = data.app
-    ? request('request', 'ssap://system.launcher/launch', { id: data.app })
-    : request('request', data.uri);
+  const reply = data.app ? launch(data.app.split(' ')) : request('request', data.uri);
   reply.catch(e => {
     log((data.app || data.uri) + ': ' + e.message);
     status(data.app ? 'That app is not on this TV' : 'The TV can\'t do that right now');
     setTimeout(() => { if (ready) status('Connected', true); }, 3000);
   });
+}
+
+// Opens the first of these apps that this TV has.
+function launch([id, ...others]) {
+  const reply = request('request', 'ssap://system.launcher/launch', { id });
+  return others.length ? reply.catch(e => { if (!ready) throw e; return launch(others); }) : reply;
 }
 
 let hold = 0;
@@ -513,7 +540,9 @@ $('remote').addEventListener('pointerdown', e => {
   const b = e.target.closest('button');
   repeated = false;
   release();
-  if (!b || !('repeat' in b.dataset)) return;
+  if (!b) return;
+  if (b.dataset.app) { hold = setTimeout(() => { repeated = true; pickApp(b); }, 700); return; }
+  if (!('repeat' in b.dataset)) return;
   const again = () => { repeated = true; act({ ...b.dataset }); hold = setTimeout(again, 170); };
   hold = setTimeout(again, 500);
 });
@@ -524,6 +553,97 @@ $('remote').addEventListener('click', e => {
   if (b && !repeated) act({ ...b.dataset });
   repeated = false;
 });
+
+/* ---------- App buttons ----------
+   Holding one lists the apps on this TV. The choice is saved on this phone:
+   tv.apps = { button number: { id, name, icon } } */
+const appButtons = [...document.querySelectorAll('.apps button')];
+const usual = appButtons.map(b => ({ app: b.dataset.app, html: b.innerHTML }));
+let picking = 0;
+let touched = false;   // the finger that opened the list must not also choose from it
+
+function paintApps() {
+  appButtons.forEach((b, i) => {
+    const mine = tv.apps && tv.apps[i];
+    b.dataset.app = mine ? mine.id : usual[i].app;
+    if (!mine) { b.innerHTML = usual[i].html; return; }
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.dir = 'auto';
+    name.textContent = mine.name;
+    b.replaceChildren(appIcon(mine), name);
+  });
+}
+
+function appIcon({ id, name, icon }) {
+  const known = usual.find(u => u.app.split(' ').includes(id));
+  if (known) {
+    const t = document.createElement('template');
+    t.innerHTML = known.html;
+    return t.content.firstElementChild;
+  }
+  const letter = document.createElement('span');
+  letter.className = 'letter';
+  letter.ariaHidden = 'true';
+  letter.textContent = Array.from(name)[0];
+  if (icon) {   // served by the TV, whose address may have changed
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => letter.replaceWith(img);
+    img.src = icon.replace(/^http:\/\/[^/:]+/, 'http://' + tv.ip);
+  }
+  return letter;
+}
+
+async function installedApps() {
+  const ask = (what, field) => request('request', 'ssap://com.webos.applicationManager/' + what)
+    .then(p => p[field] || [], e => { log(what + ': ' + e.message); return []; });
+  // The first has the inputs and better icons, the second has apps hidden from the TV's own bar.
+  const [bar, all] = await Promise.all([ask('listLaunchPoints', 'launchPoints'), ask('listApps', 'apps')]);
+  const apps = new Map();
+  for (const a of [...bar, ...all.filter(a => a.visible)]) {
+    if (a.id && a.title && !apps.has(a.id)) apps.set(a.id, { id: a.id, name: a.title, icon: /^http:/.test(a.icon) ? a.icon : '', system: !!a.systemApp });
+  }
+  return [...apps.values()].sort((a, b) => a.system - b.system || a.name.localeCompare(b.name));
+}
+
+async function pickApp(button) {
+  if (!ready) return;
+  const i = picking = appButtons.indexOf(button);
+  touched = false;
+  $('list').replaceChildren();
+  $('pickReset').hidden = !(tv.apps && tv.apps[i]);
+  $('pickText').textContent = 'Asking the TV for its apps…';
+  $('picker').showModal();
+  const apps = await installedApps();
+  if (!$('picker').open || picking !== i) return;
+  $('pickText').textContent = apps.length ? 'This button will open the app you pick.' : 'This TV does not share its list of apps.';
+  $('list').replaceChildren(...apps.map(app => {
+    const b = document.createElement('button'), name = document.createElement('span');
+    b.type = 'button';
+    name.dir = 'auto';
+    name.textContent = app.name;
+    b.append(appIcon(app), name);
+    if (tv.apps && tv.apps[i] && tv.apps[i].id === app.id) b.setAttribute('aria-current', 'true');
+    b.onclick = () => setApp(i, { id: app.id, name: app.name, icon: app.icon });
+    return b;
+  }));
+  $('list').scrollTop = 0;
+}
+
+function setApp(i, app) {
+  const apps = { ...tv.apps };
+  if (app) apps[i] = app; else delete apps[i];
+  save({ apps });
+  paintApps();
+  $('picker').close();
+}
+
+$('picker').addEventListener('pointerdown', () => { touched = true; });
+$('picker').addEventListener('click', e => { if (!touched && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
+$('pickReset').addEventListener('click', () => setApp(picking));
+$('pickClose').addEventListener('click', () => $('picker').close());
+paintApps();
 
 /* ---------- Typing ----------
    These apps take the text directly, as launch parameters. Anywhere else it goes
