@@ -3,7 +3,7 @@
 A remote control for LG webOS TVs that runs in a phone's browser. One HTML file, with no app to install and no server on the home network.
 
 - Arrows, OK, Back, Home, volume, channels, mute and power off
-- Buttons that open GL Player, Vidistan and YouTube
+- Buttons that open GL Player, Vidistan and TV Tube (the YouTube button)
 - **Type**: write on the phone's keyboard and the text appears on the TV
 - Finds the TV by itself, and finds it again when its address changes
 
